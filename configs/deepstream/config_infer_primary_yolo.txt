@@ -1,0 +1,30 @@
+# DeepStream nvinfer primary config placeholder
+# TODO: Replace paths and model settings for your deployment.
+
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+model-color-format=0
+model-engine-file=../models/yolov8n.engine
+labelfile-path=labels_all.txt
+batch-size=16
+network-mode=2
+network-type=0
+num-detected-classes=80
+process-mode=1
+gie-unique-id=1
+output-tensor-meta=0
+cluster-mode=2
+maintain-aspect-ratio=1
+symmetric-padding=1
+
+parse-bbox-func-name=NvDsInferParseYolo
+custom-lib-path=../../third_party/deepstream/lib/libnvdsinfer_custom_impl_Yolo.so
+
+[class-attrs-all]
+nms-iou-threshold=0.45
+pre-cluster-threshold=0.25
+topk=300
+
+[class-attrs-0]
+pre-cluster-threshold=0.18

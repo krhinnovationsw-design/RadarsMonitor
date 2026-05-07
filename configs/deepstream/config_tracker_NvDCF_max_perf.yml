@@ -1,0 +1,12 @@
+# Lightweight visual tracker for sparse detector cadence.
+#
+# PGIE intentionally runs at the old stable cadence, so the tracker must carry
+# boxes between detector frames. NvDCF max-perf is a little heavier than NvSORT
+# but much less flickery for live operator video.
+tracker:
+  tracker-width: 480
+  tracker-height: 288
+  ll-lib-file: /opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+  ll-config-file: /opt/nvidia/deepstream/deepstream/samples/configs/deepstream-app/config_tracker_NvDCF_max_perf.yml
+  enable-batch-process: 0
+  display-tracking-id: 1

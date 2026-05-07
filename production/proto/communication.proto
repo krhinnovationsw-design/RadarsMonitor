@@ -1,0 +1,277 @@
+syntax = "proto3";
+package radar_manager;
+
+// ─────────────────────────────────────────────────────────────────
+// ── Common ───────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+
+enum LogLevel {
+  LOG_DEBUG   = 0;
+  LOG_INFO    = 1;
+  LOG_WARNING = 2;
+  LOG_ERROR   = 3;
+}
+
+enum ShutdownReason {
+  REASON_UNKNOWN = 0;
+  REASON_THERMAL = 1;
+  REASON_MOTION  = 2;
+}
+
+// ── Heartbeat ────────────────────────────────────────────────────
+
+message HeartbeatPing {}
+message HeartbeatPong {}
+
+
+// ── Set Log Level ────────────────────────────────────────────────
+
+message SetLogLevelClientRequest{}
+
+message SetLogLevelRequest {
+  LogLevel log_level = 1;
+}
+
+message SetLogLevelResponse {
+  bool   success   = 1;
+  string error_msg = 2;
+}
+
+// ── Thermal / Motion Management ──────────────────────────────────
+
+message TurnOffRequest {
+  ShutdownReason reason = 1;
+}
+
+message TurnOffResponse {
+  bool   success   = 1;
+  string error_msg = 2;
+}
+
+message ZMQEndpoint {
+  string connect = 1;   // e.g. "tcp://localhost:5560"
+  //TODO: maybe remove topic from here - topic is message deduced
+  string topic   = 2;   // SUB topic prefix, "" for all
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ── Radar ────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+message RadarInitClientRequest {}
+
+message RadarConfig {
+  int32  r_id           = 1;
+  string ip             = 2;
+  string conf_port      = 3;
+  string data_port      = 4;
+  string config_content = 5;
+}
+
+message RadarInitRequest {
+  repeated RadarConfig radar_config = 1;
+           LogLevel    log_level    = 2;
+           uint32      heartbeat_ms = 3;
+           ZMQEndpoint debug_pub    = 4;
+           ZMQEndpoint tracks_pub   = 5;
+}
+
+message RadarInitResponse {
+  bool   success   = 1;
+  string error_msg = 2;
+}
+
+message RadarSetDebug{
+  bool state = 1;
+}
+message RadarSingleToggleID {
+  bool state = 1;
+  int32 r_id = 2;
+}
+
+message RadarToggleID {
+  repeated RadarSingleToggleID radars_to_toggle = 1;
+}
+
+
+// ─────────────────────────────────────────────────────────────────
+// ── Recorder ─────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+
+message UDPEndpoint {
+  string address = 1;   // e.g. "239.1.1.7"
+  uint32 port    = 2;
+}
+
+// Per-stream rolling-file config.
+message StreamStorage {
+  uint64 max_file_bytes  = 1;  // rotate when current file reaches this size
+  uint64 max_total_bytes = 2;  // delete oldest file(s) when total exceeds this
+}
+
+message RecorderInitClientRequest {}
+
+message RecorderInitRequest {
+  optional UDPEndpoint   vis_vid             = 1;
+  optional ZMQEndpoint   vis_det             = 2;
+  optional ZMQEndpoint   radar_det           = 3;
+  optional ZMQEndpoint   radar_debug         = 4;
+  optional ZMQEndpoint   imu                 = 5;
+
+  optional StreamStorage vis_vid_storage     = 6;
+  optional StreamStorage vis_det_storage     = 7;
+  optional StreamStorage radar_det_storage   = 8;
+  optional StreamStorage radar_debug_storage = 9;
+  optional StreamStorage imu_storage         = 10;
+
+  LogLevel      log_level           = 11;
+}
+
+message RecorderInitResponse {
+  bool   success   = 1;
+  string error_msg = 2;
+}
+
+// ── Path wrapper ─────────────────────────────────────────────────
+// Used in RecordMask: a stream is either set to an absolute directory,
+// explicitly cleared, or omitted (no change).
+message PathSet {
+  string absolute_dir = 1;  // must be absolute
+}
+message PathUnset {}
+
+message PathUpdate {
+  oneof kind {
+    PathSet   set   = 1;
+    PathUnset unset = 2;
+  }
+  // If `kind` is not present → "no change" for this stream.
+}
+
+message RecorderRecordMask {
+  PathUpdate vis_det     = 1;
+  PathUpdate radar_det   = 2;
+  PathUpdate radar_debug = 3;
+  PathUpdate imu         = 4;
+}
+
+message RecorderRecordMaskResponse {
+  bool   success   = 1;
+  string error_msg = 2;
+}
+
+// ── Stream payloads ──────────────────────────────────────────────
+
+message RadarTrack {
+  int32  id          = 1;
+  uint32 radar_id    = 2;
+  float  x           = 3;
+  float  y           = 4;
+  float  z           = 5;
+  float  vx          = 6;
+  float  vy          = 7;
+  float  vz          = 8;
+  float  range       = 9;
+  float  doppler     = 10;
+  double age         = 11;
+  int32  assoc_dets  = 12;
+  int32  target_class = 13;  // ASCII value: 'n'=110 'h'=104 'c'=99 't'=116
+}
+
+message RecorderRadarDetection {
+  uint32              frame_number = 2;
+  uint32              radar_id     = 3;
+  repeated RadarTrack tracks       = 4;
+}
+
+message RecorderRadarDebug {
+  uint32 id_frame   = 1;
+  bytes  raw_sensor = 2;
+}
+
+message RecorderIMU {
+  int32 stub = 1;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ── Cameras ──────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+
+message BBox {
+  float left   = 1;
+  float top    = 2;
+  float width  = 3;
+  float height = 4;
+}
+
+message Detection {
+  uint64 tracker_id = 1; // id of the track for this identification - temporal.
+  int32  class_id   = 2; // the name of the thing(i.e. person/chair)
+  BBox   bbox       = 3;
+}
+
+message Frame {
+  string             camera_ip  = 1;
+  uint64             buf_pts    = 3; // GStreamer PTS, nanoseconds
+  repeated Detection detections = 4;
+}
+
+message Batch {
+  repeated Frame frames = 1;
+}
+
+message RecordedFrame {
+  uint64 wall_ns = 1;  // CLOCK_REALTIME at recv time, nanoseconds
+  oneof payload {
+    Batch                  vis_det     = 2;
+    RecorderRadarDetection radar_det   = 3;
+    RecorderRadarDebug     radar_debug = 4;
+    RecorderIMU            imu         = 5;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ── Envelope ─────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+
+message Message {
+  oneof payload {
+    // Init: server → client, client responds
+    RadarInitClientRequest radar_init_client_req = 9;  // client → server
+    RadarInitRequest    radar_init_req          = 1;  // server → client
+    RadarInitResponse   radar_init_res          = 2;  // client → server
+    RadarSetDebug    radar_set_debug = 11;
+    RadarToggleID    radar_toggle_id = 12;
+
+    // Heartbeat: server → client, client responds
+    HeartbeatPing       heartbeat_ping    = 3;  // server → client
+    HeartbeatPong       heartbeat_pong    = 4;  // client → server
+
+    // Turn off: server → client, client responds
+    TurnOffRequest      turn_off_req      = 5;  // server → client
+    TurnOffResponse     turn_off_res      = 6;  // client → server
+
+    // Log level: server → client, client responds
+    SetLogLevelClientRequest set_log_level_client_req = 10;  // client → server
+    SetLogLevelRequest  set_log_level_req = 7;  // server → client
+    SetLogLevelResponse set_log_level_res = 8;  // client → server
+
+    // Recorder: server → client, client responds
+    RecorderInitClientRequest  recorder_init_client_req = 17;  // client → server
+    RecorderInitRequest        recorder_init_req        = 13;  // server → client
+    RecorderInitResponse       recorder_init_res        = 14;  // client → server
+    RecorderRecordMask         recorder_record_mask     = 15;  // server → client
+    RecorderRecordMaskResponse recorder_record_mask_res = 16;  // client → server
+    RecordedFrame              recorder_data_record = 18;
+    // next: 19
+    
+    // Radar: radar -> Recorder, no response
+    
+  }
+}
+

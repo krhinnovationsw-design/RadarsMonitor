@@ -1,0 +1,168 @@
+project_name: video_tagger
+profiles:
+  sim:
+    processes:
+      inference:
+        enabled: true
+        mode: deepstream_rtsp
+radar_scope:
+  schema: radarsmonitor.installation.radar_scope.v1
+  max_range_m: 50.0
+  inner_coverage_radius_m: 27.0
+  no_detect_axes_deg: [0.0, 90.0, 180.0, 270.0]
+  no_detect_width_deg: 12.0
+  inner_blind_width_deg: 15.0
+  outer_panel_width_deg: 54.0
+  sector_label_radius_m: 53.5
+  radar_fov_deg: 75.0
+  day_fov_deg: 65.0
+  ir_fov_deg: 48.0
+  sector_centers_deg: [120.0, 160.0, 20.0, 60.0, 200.0, 240.0, 300.0, 340.0]
+  sector_labels: [FL-A, FL-B, FR-A, FR-B, RL-A, RL-B, RR-A, RR-B]
+  colors_by_corner: ["#00BCD4", "#00D97A", "#EDA800", "#6E28E0"]
+  panel_color: "#1C6DFF"
+  inner_color: "#7A4CFF"
+  blind_color: "#821D2D"
+input_dir: data/inbox
+manifest_path: data/manifests/videos.txt
+output_dir: outputs/detections
+checkpoint_dir: outputs/checkpoints
+log_dir: outputs/logs
+summary_dir: outputs/summaries
+inference_backend: deepstream
+app_backend: deepstream
+model_path: configs/models/yolov8n.pt
+model_engine_path: configs/models/yolov8n.engine
+labels_path: configs/deepstream/labels.txt
+pgie_config_path: configs/deepstream/config_infer_primary_yolo.txt
+tracker_config_path: configs/deepstream/config_tracker_NvDCF_max_perf.yml
+use_tracker: true
+batch_size: 1
+deterministic_manifest_order: true
+device: 0
+imgsz: 640
+conf_threshold: 0.25
+det_fps: 3.0
+assumed_input_fps: 30.0
+source_fps: 30.0
+inference:
+  rtsp:
+    protocol: rtp
+    render_mode: deepstream
+    host: 127.0.0.1
+    port: 8554
+    udp_base_port: 5400
+    mount_prefix: /infer
+    bitrate: 800000
+    max_active_outputs: 16
+    active_stream_ids: []
+video_holes:
+  max_holes: 16
+  render_mode: deepstream
+deepstream_live:
+  batch_size: 16
+  streammux_width: 640
+  streammux_height: 640
+  live_source: true
+  batched_push_timeout_usec: 33000
+  enable_padding: true
+  rtsp_latency_ms: 50
+  queue_leaky: downstream
+  queue_max_buffers: 1
+  sink_sync: false
+  display_sink_sync: false
+  display_qos: false
+  person_min_confidence: 0.24
+  ir_person_min_confidence: 0.20
+  tracked_person_carry_sec: 2.5
+  bbox_linger_sec: 1.0
+window_title: Multi-Camera Spectrum Monitor
+display_width: 400
+display_height: 225
+ui_refresh_ms: 50
+probe_rtsp_on_start: true
+reconnect_delay_sec: 2.0
+system_metrics_poll_sec: 1.0
+camera_usr: admin
+camera_pass: password
+camera_rtsp_port: 554
+camera_streams:
+  - key: cam01_day
+    label: Cam 01 Day
+    ip: 192.168.1.35
+    channel: 1
+  - key: cam01_night
+    label: Cam 01 Night
+    ip: 192.168.1.35
+    channel: 2
+  - key: cam02_day
+    label: Cam 02 Day
+    ip: 192.168.1.36
+    channel: 1
+  - key: cam02_night
+    label: Cam 02 Night
+    ip: 192.168.1.36
+    channel: 2
+  - key: cam03_day
+    label: Cam 03 Day
+    ip: 192.168.1.37
+    channel: 1
+  - key: cam03_night
+    label: Cam 03 Night
+    ip: 192.168.1.37
+    channel: 2
+  - key: cam04_day
+    label: Cam 04 Day
+    ip: 192.168.1.38
+    channel: 1
+  - key: cam04_night
+    label: Cam 04 Night
+    ip: 192.168.1.38
+    channel: 2
+  - key: cam05_day
+    label: Cam 05 Day
+    ip: 192.168.1.39
+    channel: 1
+  - key: cam05_night
+    label: Cam 05 Night
+    ip: 192.168.1.39
+    channel: 2
+  - key: cam06_day
+    label: Cam 06 Day
+    ip: 192.168.1.40
+    channel: 1
+  - key: cam06_night
+    label: Cam 06 Night
+    ip: 192.168.1.40
+    channel: 2
+  - key: cam07_day
+    label: Cam 07 Day
+    ip: 192.168.1.41
+    channel: 1
+  - key: cam07_night
+    label: Cam 07 Night
+    ip: 192.168.1.41
+    channel: 2
+  - key: cam08_day
+    label: Cam 08 Day
+    ip: 192.168.1.42
+    channel: 1
+  - key: cam08_night
+    label: Cam 08 Night
+    ip: 192.168.1.42
+    channel: 2
+camera_rtsp_templates:
+  - rtsp://{user}:{password}@{ip}:{port}/cam/realmonitor?channel={channel}&subtype={subtype}
+  - rtsp://{user}:{password}@{ip}:{port}/Streaming/Channels/{channel}01
+  - rtsp://{user}:{password}@{ip}:{port}/live/ch{channel}
+  - rtsp://{user}:{password}@{ip}:{port}/ch{channel}
+  - rtsp://{user}:{password}@{ip}:{port}/stream{channel}
+app_gauges:
+  gpu_utilization:
+    enabled: true
+    max_value: 100.0
+    warn_value: 90.0
+  cpu_utilization:
+    enabled: true
+    max_value: 100.0
+    warn_value: 85.0

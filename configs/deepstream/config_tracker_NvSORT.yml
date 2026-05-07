@@ -1,0 +1,8 @@
+# Lightweight Kalman tracker for multi-camera live display.
+# NvSORT is smoother than pure IOU while avoiding the visual-feature cost of NvDCF.
+tracker:
+  tracker-width: 640
+  tracker-height: 384
+  ll-lib-file: /opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+  ll-config-file: /opt/nvidia/deepstream/deepstream/samples/configs/deepstream-app/config_tracker_NvSORT.yml
+  enable-batch-process: 0
